@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-
 import 'package:myshimizu/core/theme.dart';
 import 'package:myshimizu/widgets/app_icon.dart';
 
@@ -619,7 +617,7 @@ class _SpinState extends State<Spin> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(covariant Spin old) {
     super.didUpdateWidget(old);
-    if (old != widget.seconds) _apply();
+    if (old.seconds != widget.seconds) _apply();
   }
 
   void _apply() {

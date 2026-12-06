@@ -1,24 +1,24 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:myshimizu/core/formatters.dart';
 import 'package:myshimizu/core/theme.dart';
+import 'package:myshimizu/models/membership.dart';
 import 'package:myshimizu/models/pump_history.dart';
 import 'package:myshimizu/providers/auth_provider.dart';
+import 'package:myshimizu/providers/controllers.dart';
 import 'package:myshimizu/providers/history_provider.dart';
+import 'package:myshimizu/providers/membership_providers.dart';
 import 'package:myshimizu/widgets/app_icon.dart';
 import 'package:myshimizu/widgets/common.dart';
 
-// - HEADER HALAMAN: EYEBROW + JUDUL, TOMBOL NOTIFIKASI (RIWAYAT POMPA), DAN AVATAR (AKUN)
+/// Header halaman: eyebrow + judul, tombol notifikasi (riwayat pompa), dan avatar (akun).
 class AppHeader extends ConsumerStatefulWidget {
+  const AppHeader({super.key, required this.eyebrow, required this.title});
   final String eyebrow;
   final String title;
-
-  const AppHeader({
-    super.key,
-    required this.eyebrow,
-    required this.title,
-  });
 
   @override
   ConsumerState<AppHeader> createState() => _AppHeaderState();
@@ -29,7 +29,7 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
   final _historyLink = LayerLink();
   final _accountLink = LayerLink();
   final Object _group = Object();
-  String? _open;
+  String? _open; // 'history' | 'account'
 
   void _toggle(String id) {
     final next = _open == id ? null : id;
@@ -60,7 +60,7 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
     final maxTitleW = mobile ? (width <= 390 ? 205.0 : 250.0) : double.infinity;
 
     final left = ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxTitleW),
+      constraints: BoxConstraints(maxWidth: maxTitleW),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -70,11 +70,8 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
           Text(
             widget.title,
             style: sora(titleSize,
-              color: const Color(0xFF0D2528), 
-              em: -.04, 
-              height: mobile ? 1.08 : null,
-            ),
-          )
+                color: const Color(0xFF0D2528), em: -.04, height: mobile ? 1.08 : null),
+          ),
         ],
       ),
     );
@@ -84,17 +81,12 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
       children: [
         _bellButton(btn),
         SizedBox(width: mobile ? 7 : 10),
-        _avatarButton(btn)
+        _avatarButton(btn),
       ],
     );
 
     return Padding(
-      padding: EdgeInsetsGeometry.fromLTRB(
-        mobile ? 4 : 3, 
-        0, 
-        mobile ? 4 : 3, 
-        mobile ? 19 : 25
-      ),
+      padding: EdgeInsets.fromLTRB(mobile ? 4 : 3, 0, mobile ? 4 : 3, mobile ? 19 : 25),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -105,7 +97,7 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
             controller: _portal,
             overlayChildBuilder: _buildOverlay,
             child: actions,
-          )
+          ),
         ],
       ),
     );
@@ -119,18 +111,13 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
         groupId: _group,
         child: Tappable(
           onTap: () => _toggle('history'),
-          semanticLabel: 'Activity History',
+          semanticLabel: 'Activity history',
           builder: (context, hover) => Glass(
             blur: 12,
             radius: BorderRadius.circular(13),
-            color: active 
-                    ? rgba(255, 255, 255, .9) 
-                    : rgba(255, 255, 255, .65),
+            color: active ? rgba(255, 255, 255, .9) : rgba(255, 255, 255, .65),
             border: Border.all(
-              color: active 
-                      ? rgba(45, 151, 138, .24)
-                      : rgba(34, 68, 69, .12),
-            ),
+                color: active ? rgba(45, 151, 138, .24) : rgba(34, 68, 69, .12)),
             child: SizedBox(
               width: size,
               height: size,
@@ -138,15 +125,11 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
                 alignment: Alignment.center,
                 children: [
                   AnimatedRotation(
-                    turns: hover ? -0.022 : 0, 
+                    turns: hover ? -0.022 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: AppIcon(
-                      'bell',
-                      size: 20,
-                      color: active 
-                              ? const Color(0xFF123C3D)
-                              : const Color(0xFF516965),
-                    ),
+                    child: AppIcon('bell',
+                        size: 20,
+                        color: active ? const Color(0xFF123C3D) : const Color(0xFF516965)),
                   ),
                   Positioned(
                     top: 8,
@@ -157,24 +140,23 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
                       decoration: BoxDecoration(
                         color: const Color(0xFFD49750),
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFFEFF4F1),
-                          width: 2,
-                        ),
+                        border: Border.all(color: const Color(0xFFEFF4F1), width: 2),
                       ),
                     ),
-                  )
+                  ),
                 ],
               ),
             ),
           ),
-        )
+        ),
       ),
     );
   }
 
   Widget _avatarButton(double size) {
     final active = _open == 'account';
+    // Pemilik melihat titik di avatar bila ada permintaan bergabung.
+    final pending = dataOf(ref.watch(joinRequestsProvider))?.length ?? 0;
     return CompositedTransformTarget(
       link: _accountLink,
       child: TapRegion(
@@ -183,7 +165,7 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
           onTap: () => _toggle('account'),
           semanticLabel: 'Account',
           builder: (context, hover) => Lift(
-            hover: hover, 
+            hover: hover,
             child: Container(
               width: size,
               height: size,
@@ -191,17 +173,31 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
                 gradient: lg(145, const [Color(0xFF1E4A4B), Color(0xFF123234)]),
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(
-                  color: active 
-                          ? rgba(45, 151, 138, .5)
-                          : rgba(34, 68, 69, .12)
-                ),
+                    color: active ? rgba(45, 151, 138, .5) : rgba(34, 68, 69, .12)),
               ),
-              child: const Center(
-                child: AppIcon('user', size: 18, color: Color(0xFFD8FFFA),),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const AppIcon('user', size: 18, color: Color(0xFFD8FFFA)),
+                  if (pending > 0)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD49750),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFF123234), width: 1.5),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            )
-          )
-        )
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -209,7 +205,6 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
   Widget _buildOverlay(BuildContext context) {
     final open = _open;
     if (open == null) return const SizedBox.shrink();
-
     final mq = MediaQuery.of(context);
     final mobile = screenOf(mq.size.width) == Screen.mobile;
     final isHistory = open == 'history';
@@ -217,9 +212,9 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
     Widget popover = isHistory
         ? _HistoryPopover(width: math.min(390, mq.size.width - 30), fluid: mobile)
         : _AccountPopover(onLogout: () {
-          ref.read(authProvider.notifier).logout();
-        });
-
+            _close();
+            ref.read(authControllerProvider.notifier).signOut();
+          });
     popover = TapRegion(
       groupId: _group,
       onTapOutside: (_) => _close(),
@@ -227,14 +222,8 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
     );
 
     if (isHistory && mobile) {
-      return Positioned(
-        top: 72 + mq.padding.top,
-        left: 13,
-        right: 13,
-        child: popover,
-      );
+      return Positioned(top: 72 + mq.padding.top, left: 13, right: 13, child: popover);
     }
-
     return Positioned(
       left: 0,
       top: 0,
@@ -245,35 +234,29 @@ class _AppHeaderState extends ConsumerState<AppHeader> {
         followerAnchor: Alignment.topRight,
         offset: const Offset(0, 12),
         child: popover,
-      )
+      ),
     );
   }
 }
 
-// - POPOVER RIWAYAT -
+// ───────────────────────── Popover riwayat ─────────────────────────
+
 class _HistoryPopover extends ConsumerWidget {
+  const _HistoryPopover({required this.width, required this.fluid});
   final double width;
   final bool fluid;
 
-  const _HistoryPopover({
-    required this.width,
-    required this.fluid,
-  });
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(historyProvider);
+    final historyAsync = ref.watch(historyProvider);
+    final history = dataOf(historyAsync) ?? const <PumpHistory>[];
     final content = Glass(
       blur: 24,
       radius: BorderRadius.circular(20),
       color: rgba(248, 251, 249, .97),
       border: Border.all(color: rgba(28, 65, 63, .12)),
       shadows: [
-        BoxShadow(
-          color: rgba(15, 44, 43, .2),
-          offset: const Offset(0, 24),
-          blurRadius: 65,
-        )
+        BoxShadow(color: rgba(15, 44, 43, .2), offset: const Offset(0, 24), blurRadius: 65),
       ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -290,8 +273,7 @@ class _HistoryPopover extends ConsumerWidget {
                     const Kicker('RECENT ACTIVITY'),
                     const SizedBox(height: 6),
                     Text('Pump usage history',
-                      style: sora(17, color: const Color(0xFF173235), em: -.035),
-                    ),
+                        style: sora(17, color: const Color(0xFF173235), em: -.035)),
                   ],
                 ),
                 Container(
@@ -301,11 +283,9 @@ class _HistoryPopover extends ConsumerWidget {
                     color: const Color(0xFFDCEEE9),
                     borderRadius: blob(10, 3),
                   ),
-                  child: Text(
-                    '${history.length}',
-                    style: sora(10, w: FontWeight.w700, color: const Color(0xFF276E65)),
-                  ),
-                )
+                  child: Text('${history.length}',
+                      style: sora(10, w: FontWeight.w700, color: const Color(0xFF276E65))),
+                ),
               ],
             ),
           ),
@@ -317,7 +297,17 @@ class _HistoryPopover extends ConsumerWidget {
               constraints: const BoxConstraints(maxHeight: 330),
               child: SingleChildScrollView(
                 child: Column(
-                  children: [for (final h in history) _HistoryRow(h)],
+                  children: [
+                    if (history.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                        child: Text(
+                          historyAsync.isLoading ? 'Loading activity…' : 'No activity yet',
+                          style: manrope(9, color: const Color(0xFF8A9996)),
+                        ),
+                      ),
+                    for (final h in history) _HistoryRow(h),
+                  ],
                 ),
               ),
             ),
@@ -331,12 +321,11 @@ class _HistoryPopover extends ConsumerWidget {
                 const SizedBox(width: 11),
                 Expanded(
                   child: Text('Activity is stored locally in this preview',
-                    style: manrope(7, color: const Color(0xFF849491)),
-                  )
-                )
+                      style: manrope(7, color: const Color(0xFF849491))),
+                ),
               ],
             ),
-          )
+          ),
         ],
       ),
     );
@@ -345,76 +334,73 @@ class _HistoryPopover extends ConsumerWidget {
 }
 
 class _HistoryRow extends StatelessWidget {
-  final PumpHistory item;
-
   const _HistoryRow(this.item);
+  final PumpHistory item;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-    decoration: BoxDecoration(
-      border: Border(bottom: BorderSide(color: rgba(29, 66, 65, .07)))
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 35,
-          height: 35,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            gradient: lg(145, const [Color(0xFF275E5D), Color(0xFF13383A)]),
-            borderRadius: blob(12, 4),
-          ),
-          child: Text(initials(item.user),
-            style: sora(8, w: FontWeight.w700, color: const Color(0xFFDFFAF5), em: .04),
-          ),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: rgba(29, 66, 65, .07))),
         ),
-        const SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.user,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: manrope(10, w: FontWeight.w700, color: const Color(0xFF1B3638)),
+        child: Row(
+          children: [
+            Container(
+              width: 35,
+              height: 35,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: lg(145, const [Color(0xFF275E5D), Color(0xFF13383A)]),
+                borderRadius: blob(12, 4),
               ),
-              const SizedBox(height: 4),
-              Text(formatActivityTime(item.startedAt),
-                style: manrope(8, color: const Color(0xFF8A999D)),
+              child: Text(initials(item.user),
+                  style: sora(8, w: FontWeight.w700, color: const Color(0xFFDFFAF5), em: .04)),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.user,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: manrope(10, w: FontWeight.w700, color: const Color(0xFF1B3638))),
+                  const SizedBox(height: 4),
+                  Text(formatActivityTime(item.startedAt),
+                      style: manrope(8, color: const Color(0xFF8A9996))),
+                ],
               ),
-            ],
-          )
+            ),
+            const SizedBox(width: 11),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE1F1EB),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text('${item.durationMinutes} MIN',
+                  style: manrope(7, w: FontWeight.w800, color: const Color(0xFF367D70), em: .09)),
+            ),
+          ],
         ),
-        const SizedBox(width: 11),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE1F1EB),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text('${item.durationMinutes} MIN',
-            style: manrope(7, w: FontWeight.w800, color: const Color(0xFF367D70), em: .09),
-          ),
-        )
-      ],
-    ),
-  );
+      );
 }
 
-// - POPOVER AKUN -
-class _AccountPopover extends ConsumerWidget {
-  final VoidCallback onLogout;
+// ───────────────────────── Popover akun ─────────────────────────
 
+class _AccountPopover extends ConsumerWidget {
   const _AccountPopover({required this.onLogout});
+  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider);
-    
+    final role = ref.watch(roleProvider);
+    final joinRequests =
+        role.isOwner ? (dataOf(ref.watch(joinRequestsProvider)) ?? const <JoinRequest>[]) : const <JoinRequest>[];
+    final access = ref.read(accessControllerProvider.notifier);
     return SizedBox(
-      width: 255,
+      width: joinRequests.isEmpty ? 255 : 300,
       child: Glass(
         blur: 24,
         radius: BorderRadius.circular(20),
@@ -441,11 +427,10 @@ class _AccountPopover extends ConsumerWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       gradient: lg(145, const [Color(0xFF275E5D), Color(0xFF13383A)]),
-                      borderRadius: blob(12, 4)
+                      borderRadius: blob(12, 4),
                     ),
                     child: Text(initials(user?.name ?? ''),
-                      style: sora(8, w: FontWeight.w700, color: const Color(0xFFDFFAF5), em: .04),
-                    ),
+                        style: sora(8, w: FontWeight.w700, color: const Color(0xFFDFFAF5), em: .04)),
                   ),
                   const SizedBox(width: 11),
                   Expanded(
@@ -453,22 +438,36 @@ class _AccountPopover extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(user?.name ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: manrope(10, w: FontWeight.w700, color: const Color(0xFF183538)),
-                        ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: manrope(10, w: FontWeight.w700, color: const Color(0xFF183538))),
                         const SizedBox(height: 4),
                         Text(user?.email ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: manrope(8, color: const Color(0xFF81918E)),
-                        ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: manrope(8, color: const Color(0xFF81918E))),
                       ],
-                    )
-                  )
+                    ),
+                  ),
                 ],
               ),
             ),
+            if (joinRequests.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Kicker('JOIN REQUESTS'),
+              const SizedBox(height: 8),
+              for (final r in joinRequests)
+                _JoinRequestRow(
+                  request: r,
+                  onApprove: () => access.approve(r),
+                  onDecline: () => access.reject(r.uid),
+                ),
+              Container(
+                height: 1,
+                margin: const EdgeInsets.only(top: 6),
+                color: rgba(29, 66, 65, .08),
+              ),
+            ],
             const SizedBox(height: 9),
             Tappable(
               onTap: onLogout,
@@ -484,16 +483,70 @@ class _AccountPopover extends ConsumerWidget {
                   children: [
                     const AppIcon('logout', size: 17, color: Color(0xFFA05C45)),
                     const SizedBox(width: 9),
-                    Text(
-                      'Sign out',
-                      style: manrope(9, w: FontWeight.w700, color: const Color(0xFFA05C45)),
-                    )
+                    Text('Sign out',
+                        style: manrope(9, w: FontWeight.w700, color: const Color(0xFFA05C45))),
                   ],
                 ),
-              ) 
-            )
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _JoinRequestRow extends StatelessWidget {
+  const _JoinRequestRow({
+    required this.request,
+    required this.onApprove,
+    required this.onDecline,
+  });
+
+  final JoinRequest request;
+  final VoidCallback onApprove;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget action(String label, Color color, VoidCallback onTap) => Tappable(
+          onTap: onTap,
+          semanticLabel: label,
+          builder: (context, hover) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(
+              color: hover ? color.withAlpha(36) : color.withAlpha(20),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(label, style: manrope(7, w: FontWeight.w800, color: color, em: .1)),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(request.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: manrope(10, w: FontWeight.w700, color: const Color(0xFF183538))),
+                const SizedBox(height: 3),
+                Text(request.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: manrope(8, color: const Color(0xFF81918E))),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          action('APPROVE', const Color(0xFF2D8F79), onApprove),
+          const SizedBox(width: 6),
+          action('DECLINE', const Color(0xFFB25F43), onDecline),
+        ],
       ),
     );
   }

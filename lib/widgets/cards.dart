@@ -10,6 +10,7 @@ class CardSurface extends StatelessWidget {
   final double radius;
   final double? minHeight;
   final bool hoverlift;
+
   const CardSurface({
     super.key,
     required this.child,
@@ -51,6 +52,7 @@ class ResponsiveGrid extends StatelessWidget {
   final int columns;
   final double gap;
   final List<Widget> children;
+
   const ResponsiveGrid({
     super.key,
     required this.columns,
@@ -71,8 +73,29 @@ class ResponsiveGrid extends StatelessWidget {
   }); 
 }
 
+enum StatusTone { green, amber, red }
+
+class _Tone {
+  final Color fg;
+  final Color bg;
+  const _Tone(this.fg, this.bg);
+}
+
+_Tone _toneColors(StatusTone t) {
+  switch (t) {
+    case StatusTone.green:
+      return const _Tone(Color(0xFF27836B), Color(0xFFDFF3EB));
+    case StatusTone.amber:
+      return const _Tone(Color(0xFFA66C32), Color(0xFFF4E6D4));
+    case StatusTone.red:
+      return const _Tone(Color(0xFFB25F43), Color(0xFFF6E3DC));
+  }
+}
+
 class SignalBars extends StatelessWidget {
-  const SignalBars({super.key});
+  final int level;
+
+  const SignalBars({super.key, this.level = 4});
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -80,13 +103,13 @@ class SignalBars extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        for (final h in const [8.0, 14.0, 21.0, 28.0])
+        for (var i = 0; i < 4; i++)
         Container(
           width: 4,
-          height: h,
+          height: const [8.0, 14.0, 21.0, 28.0][i],
           margin: const EdgeInsets.only(left: 3),
           decoration: BoxDecoration(
-            color: const Color(0xFF4BBD96),
+            color: i < level ? const Color(0xFF4BBD96) : const Color(0xFFD2E0DB),
             borderRadius: BorderRadius.circular(4),
           ),
         )
@@ -97,50 +120,63 @@ class SignalBars extends StatelessWidget {
 
 class MiniBadge extends StatelessWidget {
   final String text;
-  const MiniBadge(this.text, {super.key});
+  final StatusTone tone;
+
+  const MiniBadge(this.text, {super.key, this.tone = StatusTone.green});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-    decoration: BoxDecoration(
-      color: const Color(0xFFE1F2EB),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(text,
-      style: manrope(7, 
-      w: FontWeight.w800, 
-      color: const Color(0xFF3B806B)
+  Widget build(BuildContext context) {
+    final c = _toneColors(tone);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 9, 
+        vertical: 7
       ),
-    ),
-  );
+      decoration: BoxDecoration(
+        color: c.bg, 
+        borderRadius: BorderRadius.circular(20)
+      ),
+      child: Text(text, 
+        style: manrope(7, 
+          w: FontWeight.w800, 
+          color: c.fg, 
+          em: .12
+          )
+        ),
+    );
+  }
 }
 
 // - KARTU STATUS (IKON + TEKS + TRAILING) HOME & CONTROL BOX
 class StatusCard extends StatelessWidget {
   final String icon;
   final bool green;
+  final StatusTone? tone;
   final String kicker;
   final String title;
   final String body;
   final Widget? trailing;
   final bool compact;
   final double minHeight;
+
   const StatusCard({
     super.key,
     required this.icon,
-    required this.green,
     required this.kicker,
     required this.title,
     required this.body,
+    this.tone,
     this.trailing,
+    this.green = false,
     this.compact = false,
     this.minHeight = 104,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fg = green ? const Color(0xFF27836B) : const Color(0xFFA66C32);
-    final bg = green ? const Color(0xFFDFF3EB) : const Color(0xFFF4E6D4);
+    final c = _toneColors(tone ?? (green ? StatusTone.green : StatusTone.amber));
+    final fg = c.fg;
+    final bg = c.bg;
     return Glass(
       blur: 18,
       radius: BorderRadius.circular(compact ? 17 : 18),

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "205377485095",
+    "project_id": "myshimizu-01",
+    "storage_bucket": "myshimizu-01.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:205377485095:android:ad98be3a5df7f671a45102",
+        "android_client_info": {
+          "package_name": "com.example.myshimizu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0gWUssXbVbe6TGlY-7estY7g5MJ_Jikw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

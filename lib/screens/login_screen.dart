@@ -2,10 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:myshimizu/core/formatters.dart';
 import 'package:myshimizu/core/theme.dart';
-import 'package:myshimizu/models/app_user.dart';
 import 'package:myshimizu/providers/auth_provider.dart';
+import 'package:myshimizu/repositories/auth_repository.dart';
 import 'package:myshimizu/widgets/app_icon.dart';
 import 'package:myshimizu/widgets/common.dart';
 
@@ -18,7 +17,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _fullName = TextEditingController();
-  final _email = TextEditingController(text: 'rizky@aquacontrol.id');
+  final _email = TextEditingController(text: 'rizky@shimizucontrol.id');
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _register = false;
@@ -45,8 +44,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
-  void _submit() {
-    final app = ref.read(authProvider.notifier);
+  Future<void> _submit() async {
+    if (ref.read(authControllerProvider).isLoading) return;
+    final auth = ref.read(authControllerProvider.notifier);
     final email = _email.text.trim();
 
     if (_register) {
@@ -56,25 +56,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (_password.text.length < 6) {
         return _fail('Create a password with at least 6 characters.');
       }
-      if (_password.text != _confirm.text) {
+      if (!_accepted) {
         return _fail('Your password confirmation does not match.');
       }
-      if (!_accepted) {
-        return _fail('Accept the terms and privacy policy to continue.');
-      }
-      app.register(AppUser(name: name, email: email));
+      setState(() => _error = '');
+      await auth.register(name: name, email: email, password: _password.text);
       return;
     }
 
-    if (!email.contains('@') || _password.text.length < 4) {
-      return _fail('Enter a valid email and at least 4 password characters.');
+    if (!email.contains('@') || _password.text.isEmpty) {
+      return _fail('Enter your email and password.');
     }
-    app.login(app.findAccount(email) ??
-        AppUser(name: userNameFromEmail(email), email: email));
+    setState(() => _error = '');
+    await auth.signIn(email, _password.text);
   }
+
+  String _errorText(Object error) =>
+      error is AuthFailure ? error.message : 'Something went wrong. Please try again.';
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<void>>(authControllerProvider, (previous, next) {
+      if (next.hasError) _fail(_errorText(next.error!));
+    });
+
     final size = MediaQuery.sizeOf(context);
     final screen = screenOf(size.width);
 

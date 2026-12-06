@@ -3,7 +3,19 @@ import 'package:myshimizu/core/theme.dart';
 import 'package:myshimizu/widgets/app_icon.dart';
 import 'package:myshimizu/widgets/common.dart';
 
-enum AppPage { home, power, panel }
+enum AppPage { 
+  home('/home'),
+  power('/electrical'),
+  panel('/control-box');
+
+  final String path;
+  const AppPage(this.path);
+
+  static AppPage fromLocation(String location) => AppPage.values.firstWhere(
+    (p) => location.startsWith(p.path),
+    orElse: () => AppPage.home
+  );
+}
 
 const _items = <(AppPage, String, String)>[
   (AppPage.home, 'home', 'Home'),
@@ -22,6 +34,7 @@ class Sidebar extends StatelessWidget {
   final bool compact;
   final AppPage page;
   final ValueChanged<AppPage> onSelect;
+
   const Sidebar({
     super.key,
     required this.compact,
@@ -151,6 +164,7 @@ class _SideItem extends StatelessWidget {
   final bool active;
   final bool compact;
   final VoidCallback onTap;
+
   const _SideItem({
     required this.icon,
     required this.label,
@@ -283,6 +297,7 @@ class _SideItem extends StatelessWidget {
 class MobileNav extends StatelessWidget {
   final AppPage page;
   final ValueChanged<AppPage> onSelect;
+
   const MobileNav({
     super.key,
     required this.page,
@@ -328,6 +343,7 @@ class _MobileItems extends StatelessWidget {
   final String label;
   final bool active;
   final VoidCallback onTap;
+  
   const _MobileItems({
     required this.icon,
     required this.label,

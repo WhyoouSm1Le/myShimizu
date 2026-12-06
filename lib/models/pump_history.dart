@@ -11,17 +11,12 @@ class PumpHistory {
     required this.durationMinutes
   });
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'user': user,
-    'startedAt': startedAt.toIso8601String(),
-    'durationMinutes': durationMinutes,
-  };
-
-  factory PumpHistory.fromJSon(Map<String, dynamic> json) => PumpHistory(
-    id: json['id'] as String, 
-    user: json['user'] as String,  
-    startedAt: DateTime.parse(json['startedAt'] as String), 
-    durationMinutes: json['durationMinutes'] as int,
+  factory PumpHistory.fromMap(String id, Map<String, dynamic> m) => PumpHistory(
+    id: id, 
+    user: (m['userName'] as String?) ?? 'Unknown',  
+    startedAt: DateTime.fromMillisecondsSinceEpoch(
+        m['startedAt'] is num ? (m['startedAt'] as num).toInt() : 0,
+    ), 
+    durationMinutes: m['durationMinutes'] is num ? (m['durationMinutes'] as num).toInt() : 0,
   );
 }

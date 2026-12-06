@@ -1,16 +1,21 @@
 class AppUser {
+  final String uid;
   final String name;
   final String email;
   
   const AppUser({
+    required this.uid,
     required this.name, 
     required this.email
   });
 
-  Map<String, dynamic> toJson() => {'name': name, 'email': email};
+  @override
+  bool operator ==(Object other) =>
+      other is AppUser &&
+      other.uid == uid &&
+      other.name == name &&
+      other.email == email;
 
-  factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
-    name: json['name'] as String,
-    email: json['email'] as String
-  );     
+  @override
+  int get hashCode => Object.hash(uid, name, email);
 }

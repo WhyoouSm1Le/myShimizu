@@ -1,41 +1,45 @@
-import 'package:myshimizu/providers/storage_provider.dart';
-import 'package:riverpod/riverpod.dart';
-import 'package:myshimizu/data/app_storage.dart';
+import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:myshimizu/providers/repository_provider.dart';
+import 'package:myshimizu/repositories/auth_repository.dart';
 import 'package:myshimizu/models/app_user.dart';
 
-class AuthNotifier extends Notifier<AppUser?> {
-  AppStorage get _storage => ref.read(appStorageProvider);
+final authStateProvider = StreamProvider<AppUser?>(
+  (ref) => ref.watch(authRepositoryProvider).userChanges(),
+);
+
+final authProvider = Provider<AppUser?>(
+  (ref) => ref.watch(authStateProvider).maybeWhen(
+      data: (user) => user,
+      orElse: () => null,
+    ),
+);
+
+class AuthController extends AsyncNotifier<void> {
+  AuthRepository get _repo => ref.read(authRepositoryProvider);
 
   @override
-  AppUser? build() => ref.watch(appStorageProvider).readUser();
+  FutureOr<void> build() {}
 
-  AppUser? findAccount(String email) {
-    for (final account in _storage.readAccounts()) {
-      if (account.email.toLowerCase() == email.toLowerCase()) return account;
-    }
-    return null;
-  }
+  Future<void> signIn(String email, String password) =>
+      _run(() => _repo.signIn(email: email, password: password));
 
-  void login(AppUser user) {
-    state = user;
-    _storage.saveUser(user);
-  }
+  Future<void> register({
+    required String name,
+    required String email,
+    required String password,
+  }) => _run(() => _repo.register(name: name, email: email, password: password));
 
-  void register(AppUser account) {
-    final next = [
-      account,
-      ..._storage
-          .readAccounts()
-          .where((a) => a.email.toLowerCase() != account.email.toLowerCase()),
-    ];
-    _storage.saveAccounts(next);
-    login(account);
-  }
+  Future<void> signOut() => _run(_repo.signOut);
 
-  void logout() {
-    state = null;
-    _storage.saveUser(null);
+  Future<void> _run(Future<void> Function() action) async {
+    state = const AsyncLoading();
+
+    final result = await AsyncValue.guard(action);
+
+    if (!ref.mounted) return;
+    state = result;
   }
 }
 
-final authProvider = NotifierProvider<AuthNotifier, AppUser?>(AuthNotifier.new); 
+final authControllerProvider = AsyncNotifierProvider<AuthController, void>(AuthController.new);
